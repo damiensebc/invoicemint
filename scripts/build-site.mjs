@@ -45,6 +45,7 @@ const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) =>
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Try ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
+const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
 const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -52,7 +53,7 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
 <link rel="canonical" href="${esc(siteUrl + canonicalPath)}">
 <meta property="og:type" content="${isHome ? "website" : "article"}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta name="google-site-verification" content="${esc(config.gscVerification)}">
-<link rel="stylesheet" href="/assets/styles.css">${printCss}${ldBlocks.map(ld).join("\n")}
+<link rel="stylesheet" href="/assets/styles.css">${printCss}${ldBlocks.map(ld).join("\n")}${cfAnalytics}
 </head><body>
 <header class="site-header"><div class="container nav-inner">
   <a class="brand" href="/"><span class="brand-mark" style="border-bottom-color:#10b981;">IM</span><span>${esc(config.brand)}</span></a>
@@ -61,7 +62,7 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
 <main>${body}</main>
 <footer class="site-footer"><div class="container"><div class="footer-grid">
   <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free, zero-signup print-to-PDF invoice generator with localStorage auto-save, VAT, Sales Tax &amp; UK CIS deduction support.</p></div>
-  <div><h4>Tools &amp; Hubs</h4><ul><li><a href="/">Instant Invoice Generator</a></li><li><a href="/cis-invoice-generator/">UK CIS Subcontractor Invoice</a></li><li><a href="/late-payment-calculator/">UK Late Payment Interest Calc</a></li><li><a href="/toolkit/">Freelancer Cashflow Pack (£${config.tier1LaunchPriceGbp})</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
+  <div><h4>Tools &amp; Hubs</h4><ul><li><a href="/">Instant Invoice Generator</a></li><li><a href="/cis-invoice-generator/">UK CIS Subcontractor Invoice</a></li><li><a href="/late-payment-calculator/">UK Late Payment Interest Calc</a></li><li><a href="/toolkit/">Cashflow Pack &amp; Pro Pass</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Popular Templates</h4><ul>${templates.slice(0, 6).map((t) => `<li><a href="/templates/${t.slug}/">${esc(t.name)} Invoice</a></li>`).join("")}</ul></div>
 </div><div class="footer-legal"><p style="margin:0;">Your invoice data stays 100% in your browser — never uploaded to any server. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
 <script type="module" src="/assets/app.js"></script></body></html>`;
@@ -78,14 +79,19 @@ const invoiceWidget = ({ cur = "GBP", tax = 0, cis = 0, items = [{ desc: "Profes
     </div>
     <div style="text-align:right;min-width:200px;">
       <div style="font-size:1.8rem;font-weight:800;letter-spacing:0.04em;color:var(--navy);margin-bottom:6px;">${esc(title)}</div>
-      <div style="font-size:0.86rem;margin-bottom:4px;">Invoice #: <input type="text" value="INV-2026-001" style="width:120px;border:1px solid var(--border);border-radius:4px;padding:3px 6px;text-align:right;"></div>
-      <div style="font-size:0.86rem;margin-bottom:4px;">Date: <input type="date" value="${today}" style="border:1px solid var(--border);border-radius:4px;padding:3px 6px;"></div>
-      <div style="font-size:0.86rem;">Due: <input type="date" value="${due}" style="border:1px solid var(--border);border-radius:4px;padding:3px 6px;"></div>
+      <div style="font-size:0.86rem;margin-bottom:4px;">Invoice #: <input type="text" data-field="invNo" value="INV-2026-001" style="width:120px;border:1px solid var(--border);border-radius:4px;padding:3px 6px;text-align:right;"></div>
+      <div style="font-size:0.86rem;margin-bottom:4px;">Date: <input type="date" data-field="invDate" value="${today}" style="border:1px solid var(--border);border-radius:4px;padding:3px 6px;"></div>
+      <div style="font-size:0.86rem;">Due: <input type="date" data-field="dueDate" value="${due}" style="border:1px solid var(--border);border-radius:4px;padding:3px 6px;"></div>
     </div>
   </div>
-  <div style="margin-bottom:16px;max-width:380px;">
+  <div style="margin-bottom:16px;max-width:440px;">
     <label style="font-size:0.78rem;font-weight:700;color:var(--ink-soft);text-transform:uppercase;">Bill To</label>
-    <textarea rows="2" placeholder="Client Name, Company & Address" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:0.92rem;margin-top:4px;"></textarea>
+    <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">
+      <select data-client-select style="flex:1;min-width:180px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:0.82rem;"><option value="">-- Load saved client --</option></select>
+      <button type="button" class="btn btn-secondary btn-sm" data-save-client>Save Client</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-del-client title="Remove selected client">&times;</button>
+    </div>
+    <textarea data-field="billTo" rows="2" placeholder="Client Name, Company & Address" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:0.92rem;margin-top:4px;"></textarea>
   </div>
   <div class="no-print" style="display:flex;gap:12px;flex-wrap:wrap;background:var(--surface-alt);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.86rem;align-items:center;">
     <label>Currency: <select data-field="currency" style="padding:4px;border-radius:4px;border:1px solid var(--border-strong);"><option value="GBP"${cur === "GBP" ? " selected" : ""}>GBP (£)</option><option value="USD"${cur === "USD" ? " selected" : ""}>USD ($)</option><option value="EUR"${cur === "EUR" ? " selected" : ""}>EUR (€)</option></select></label>
@@ -108,8 +114,23 @@ const invoiceWidget = ({ cur = "GBP", tax = 0, cis = 0, items = [{ desc: "Profes
   </div>
   <div class="no-print" style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
     <button type="button" class="btn btn-primary" data-print>Download / Print as PDF</button>
-    <a class="btn btn-secondary" href="/toolkit/">Get Cashflow &amp; Contract Pack (£${config.tier1LaunchPriceGbp})</a>
+    <button type="button" class="btn btn-secondary" data-save-invoice>Save to History</button>
+    <button type="button" class="btn btn-secondary" data-export-csv>Export CSV Ledger</button>
+    <a class="btn btn-secondary" href="/toolkit/#pro-pass">Pro Pass (£${config.proPassLaunchPriceGbp}/yr)</a>
     <span style="font-size:0.8rem;color:var(--ink-soft);">Saved locally in your browser &bull; Zero watermarks</span>
+  </div>
+  <div class="no-print" data-upgrade-notice style="display:none;margin-top:12px;padding:10px 12px;border:1px solid #10b981;border-radius:8px;font-size:0.86rem;"></div>
+  <div class="no-print" style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <strong style="font-size:0.9rem;color:var(--navy);">Local Invoice History &amp; Status Tracker</strong>
+      <span data-history-count style="font-size:0.78rem;color:var(--ink-soft);">0/5 free local invoices saved</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.86rem;">
+        <thead><tr style="border-bottom:1px solid var(--border-strong);text-align:left;"><th>Invoice #</th><th>Client</th><th>Date</th><th style="text-align:right;">Total</th><th style="text-align:center;">Status</th><th style="text-align:right;">Action</th></tr></thead>
+        <tbody data-history-rows></tbody>
+      </table>
+    </div>
   </div>
 </div>`;
 
@@ -176,12 +197,39 @@ reg("/late-payment-calculator/", layout({
 }), { priority: "0.9" });
 
 reg("/toolkit/", layout({
-  title: `${config.tier1Name} | ${config.brand}`,
-  description: "Download our Invoice & Cashflow Tracker (.xlsx), Freelancer Service Agreement template & 5 Late-Payment Chasing Email Scripts.",
+  title: `${config.tier1Name} & Pro Pass | ${config.brand}`,
+  description: "Download our Invoice & Cashflow Tracker (.xlsx), Freelancer Service Agreement template, 5 Late-Payment Email Scripts, or upgrade to the InvoiceMint Pro Annual Pass.",
   canonicalPath: "/toolkit/",
   ldBlocks: [{ "@context": "https://schema.org", "@type": "Product", name: config.tier1Name, offers: { "@type": "Offer", price: String(config.tier1LaunchPriceGbp), priceCurrency: "GBP" } }],
-  body: `<section class="hero hero-compact"><div class="container"><h1>${esc(config.tier1Name)}</h1><p class="lead">Stop chasing late payers manually — get the full spreadsheet, contract terms &amp; escalation email sequence.</p><a class="btn btn-primary" href="${esc(config.tier1CheckoutUrl)}" target="_blank" rel="noopener">Download Pack — £${config.tier1LaunchPriceGbp} (RRP £${config.tier1PriceGbp})</a></div></section><section class="section"><div class="container"><div class="card"><ul><li>Master Invoice &amp; Cashflow Tracker (.xlsx)</li><li>5 Late-Payment Chasing Email Scripts (Day 1 to Statutory Notice)</li><li>Simple Freelancer Payment Terms &amp; Quote Checklist (HTML/PDF)</li></ul></div></div></section>`,
+  body: `<section class="hero hero-compact"><div class="container"><h1>${esc(config.brand)} Toolkits &amp; Pro Pass</h1><p class="lead">Stop chasing late payers manually — choose the one-off Cashflow Pack or go recurring with the Pro Annual Pass.</p></div></section>
+  <section class="section"><div class="container"><div class="two-col" style="gap:20px;">
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">One-Off Download</div>
+      <h2 style="margin-top:0;">${esc(config.tier1Name)}</h2>
+      <ul><li>Master Invoice &amp; Cashflow Tracker (.xlsx)</li><li>5 Late-Payment Chasing Email Scripts (Day 1 to Statutory Notice)</li><li>Simple Freelancer Payment Terms &amp; Quote Checklist (HTML/PDF)</li></ul>
+      <a class="btn btn-primary" style="margin-top:auto;" href="${esc(config.tier1CheckoutUrl)}" target="_blank" rel="noopener">Download Pack — £${config.tier1LaunchPriceGbp} (RRP £${config.tier1PriceGbp})</a>
+    </div>
+    <div class="card" id="pro-pass" style="display:flex;flex-direction:column;border-color:var(--navy);">
+      <div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">Micro-SaaS Annual Pass</div>
+      <h2 style="margin-top:0;">${esc(config.proPassName)}</h2>
+      <ul><li>Unlimited local client directory &amp; invoice history unlock pack</li><li>Annual UK VAT, CIS &amp; Statutory Late-Payment rate updates</li><li>Multi-currency CSV ledger &amp; quarterly accountant summary pack</li><li>Includes the full Freelancer Cashflow &amp; Contract Pack</li></ul>
+      <a class="btn btn-primary" style="margin-top:auto;" href="${esc(config.proPassCheckoutUrl)}" target="_blank" rel="noopener">Get Pro Annual Pass — £${config.proPassLaunchPriceGbp}/yr (RRP £${config.proPassPriceGbp})</a>
+    </div>
+  </div></div></section>`,
 }), { priority: "0.95" });
+
+reg("/partners/", layout({
+  title: `Partners, Direct Sponsorships & 40% Affiliates | ${config.brand}`,
+  description: "Partner with InvoiceMint: sponsor UK/global freelance invoicing pages, license our white-label calculators, or earn 40% Payhip affiliate commissions.",
+  canonicalPath: "/partners/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebPage", name: "InvoiceMint Partners & Sponsorships", url: `${siteUrl}/partners/` }],
+  body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">Direct B2B Sponsorships &bull; White-Label &bull; 40% Affiliate</div><h1>Partner With ${esc(config.brand)}</h1><p class="lead">Reach UK &amp; global freelancers, sole traders, and CIS subcontractors right as they issue invoices and chase overdue payments.</p></div></section>
+  <section class="section"><div class="container"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;">
+    <div class="card"><h3>Direct B2B Sponsorships</h3><p>Lock in a featured &ldquo;Recommended Provider&rdquo; slot across all ${templates.length}+ invoice generator pages without affiliate network delays.</p><p style="font-weight:700;color:var(--navy);">From £499/mo &bull; Direct invoice</p>${config.contactEmail ? `<a class="btn btn-primary btn-sm" href="mailto:${esc(config.contactEmail)}?subject=InvoiceMint%20Sponsorship">Enquire About Sponsoring &rarr;</a>` : `<a class="btn btn-secondary btn-sm" href="/toolkit/">View Live Product &rarr;</a>`}</div>
+    <div class="card"><h3>White-Label Licensing</h3><p>Embed our zero-cookie invoice, CIS, or late-payment calculators under your own brand for bookkeeping firms, contractor umbrellas &amp; agencies.</p><p style="font-weight:700;color:var(--navy);">From £249/yr &bull; Unlimited clients</p><a class="btn btn-secondary btn-sm" href="/embed/">Try Free Embed Widget &rarr;</a></div>
+    <div class="card"><h3>40% Payhip Affiliate Program</h3><p>Share ${esc(config.brand)} toolkits with your YouTube, TikTok, newsletter, or bookkeeping audience and earn 40% recurring/one-off commission per sale.</p><p style="font-weight:700;color:var(--navy);">£0 to join &bull; Monthly payouts</p><a class="btn btn-primary btn-sm" href="${esc(config.payhipAffiliateUrl || config.payhipStoreUrl)}" target="_blank" rel="noopener">Join Payhip Store &rarr;</a></div>
+  </div></div></section>`,
+}), { priority: "0.6" });
 
 reg("/embed/", layout({
   title: `Free Embeddable Late Payment Calculator Widget | ${config.brand}`,

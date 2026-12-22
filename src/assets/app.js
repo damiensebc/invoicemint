@@ -12,6 +12,68 @@ function initInvoiceApp(root) {
   const printBtn = root.querySelector('[data-print]');
 
   let items = JSON.parse(root.dataset.items || '[{"desc":"Consulting / Services","qty":1,"rate":500}]');
+  let lastTotal = 0;
+
+  const FREE_CLIENT_CAP = 3;
+  const FREE_HISTORY_CAP = 5;
+  const CLIENTS_KEY = "invoicemint_clients";
+  const HISTORY_KEY = "invoicemint_history";
+
+  const readJson = (key, fallback) => {
+    try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; }
+  };
+  const writeJson = (key, val) => {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  };
+
+  const clientSelect = root.querySelector("[data-client-select]");
+  const saveClientBtn = root.querySelector("[data-save-client]");
+  const delClientBtn = root.querySelector("[data-del-client]");
+  const saveInvBtn = root.querySelector("[data-save-invoice]");
+  const exportCsvBtn = root.querySelector("[data-export-csv]");
+  const historyBody = root.querySelector("[data-history-rows]");
+  const historyCountEl = root.querySelector("[data-history-count]");
+  const upgradeNotice = root.querySelector("[data-upgrade-notice]");
+
+  const showNotice = (msg, isUpgrade = false) => {
+    if (!upgradeNotice) return;
+    upgradeNotice.innerHTML = isUpgrade
+      ? `${esc(msg)} <a href="/toolkit/#pro-pass" style="font-weight:700;text-decoration:underline;">Upgrade to InvoiceMint Pro Pass &rarr;</a>`
+      : esc(msg);
+    upgradeNotice.style.display = "block";
+    upgradeNotice.style.background = isUpgrade ? "#fef3c7" : "#ecfdf5";
+    upgradeNotice.style.borderColor = isUpgrade ? "#f59e0b" : "#10b981";
+    upgradeNotice.style.color = isUpgrade ? "#92400e" : "#065f46";
+  };
+
+  const renderClients = () => {
+    if (!clientSelect) return;
+    const clients = readJson(CLIENTS_KEY, []);
+    clientSelect.innerHTML = `<option value="">-- Load saved client (${clients.length}/${FREE_CLIENT_CAP} free) --</option>` +
+      clients.map((c, i) => `<option value="${i}">${esc(c.label)}</option>`).join("");
+  };
+
+  const STATUS_NEXT = { Draft: "Sent", Sent: "Paid", Paid: "Draft" };
+  const renderHistory = () => {
+    if (!historyBody) return;
+    const hist = readJson(HISTORY_KEY, []);
+    if (historyCountEl) historyCountEl.textContent = `${hist.length}/${FREE_HISTORY_CAP} free local invoices saved`;
+    if (!hist.length) {
+      historyBody.innerHTML = `<tr><td colspan="6" style="color:var(--ink-soft);font-size:0.86rem;padding:10px 6px;">No invoices saved yet. Click &ldquo;Save to History&rdquo; above to track Draft / Sent / Paid status &amp; export CSV.</td></tr>`;
+      return;
+    }
+    historyBody.innerHTML = hist.map((inv, idx) => `<tr>
+      <td style="font-weight:600;padding:6px 4px;">${esc(inv.invNo)}</td>
+      <td style="padding:6px 4px;font-size:0.85rem;">${esc((inv.billTo || "—").split("\n")[0].slice(0, 28))}</td>
+      <td style="padding:6px 4px;font-size:0.85rem;">${esc(inv.invDate || "")}</td>
+      <td style="padding:6px 4px;text-align:right;font-weight:600;">${fmt(inv.total, inv.currency)}</td>
+      <td style="padding:6px 4px;text-align:center;"><button type="button" data-hist-status="${idx}" class="mtd-pill" style="cursor:pointer;border:none;">${esc(inv.status || "Draft")}</button></td>
+      <td style="padding:6px 4px;text-align:right;white-space:nowrap;">
+        <button type="button" data-hist-load="${idx}" class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:0.75rem;">Load</button>
+        <button type="button" data-hist-del="${idx}" style="border:none;background:none;color:#b91c1c;cursor:pointer;font-size:1rem;margin-left:4px;" title="Delete">&times;</button>
+      </td>
+    </tr>`).join("");
+  };
 
   // Load saved sender details from localStorage
   try {
@@ -57,6 +119,7 @@ function initInvoiceApp(root) {
     set("tax", fmt(t.taxAmount, cur));
     set("cis", fmt(t.cisAmount, cur));
     set("total", fmt(t.totalDue, cur));
+    lastTotal = Number(t.totalDue) || 0;
     set("curSym", symMap[cur] || "£");
     const cisRow = root.querySelector('[data-cis-row]');
     if (cisRow) cisRow.style.display = t.cisAmount > 0 ? "flex" : "none";
@@ -78,7 +141,144 @@ function initInvoiceApp(root) {
   ["fromName", "fromAddr", "bankDetails"].forEach((k) => { const el = f(k); if (el) el.addEventListener("input", saveSender); });
   if (printBtn) printBtn.addEventListener("click", () => window.print());
 
+  if (clientSelect) {
+    clientSelect.addEventListener("change", () => {
+      const idx = Number(clientSelect.value);
+      const clients = readJson(CLIENTS_KEY, []);
+      if (clientSelect.value !== "" && clients[idx] && f("billTo")) {
+        f("billTo").value = clients[idx].billTo;
+        showNotice(`Loaded client "${clients[idx].label}".`);
+      }
+    });
+  }
+  if (saveClientBtn) {
+    saveClientBtn.addEventListener("click", () => {
+      const billTo = (f("billTo")?.value || "").trim();
+      if (!billTo) { showNotice("Enter a client name & address in Bill To first."); return; }
+      const label = billTo.split("\n")[0].trim().slice(0, 40) || "Client";
+      const clients = readJson(CLIENTS_KEY, []);
+      const existingIdx = clients.findIndex((c) => c.label.toLowerCase() === label.toLowerCase());
+      if (existingIdx >= 0) {
+        clients[existingIdx] = { label, billTo };
+        writeJson(CLIENTS_KEY, clients);
+        renderClients();
+        showNotice(`Updated saved client "${label}".`);
+        return;
+      }
+      if (clients.length >= FREE_CLIENT_CAP) {
+        showNotice(`Free tier includes up to ${FREE_CLIENT_CAP} saved clients.`, true);
+        return;
+      }
+      clients.push({ label, billTo });
+      writeJson(CLIENTS_KEY, clients);
+      renderClients();
+      showNotice(`Saved client "${label}" locally (${clients.length}/${FREE_CLIENT_CAP} free).`);
+    });
+  }
+  if (delClientBtn) {
+    delClientBtn.addEventListener("click", () => {
+      if (!clientSelect || clientSelect.value === "") return;
+      const idx = Number(clientSelect.value);
+      const clients = readJson(CLIENTS_KEY, []);
+      if (!clients[idx]) return;
+      const removed = clients.splice(idx, 1)[0];
+      writeJson(CLIENTS_KEY, clients);
+      renderClients();
+      showNotice(`Removed client "${removed.label}".`);
+    });
+  }
+  if (saveInvBtn) {
+    saveInvBtn.addEventListener("click", () => {
+      const hist = readJson(HISTORY_KEY, []);
+      const invNo = (f("invNo")?.value || "INV-DRAFT").trim();
+      const entry = {
+        invNo,
+        invDate: f("invDate")?.value || "",
+        dueDate: f("dueDate")?.value || "",
+        billTo: f("billTo")?.value || "",
+        currency: f("currency")?.value || "GBP",
+        discount: Number(f("discount")?.value || 0),
+        tax: Number(f("tax")?.value || 0),
+        cis: Number(f("cis")?.value || 0),
+        items: JSON.parse(JSON.stringify(items)),
+        total: lastTotal,
+        status: "Draft",
+      };
+      const existingIdx = hist.findIndex((x) => x.invNo === invNo);
+      if (existingIdx >= 0) {
+        entry.status = hist[existingIdx].status || "Draft";
+        hist[existingIdx] = entry;
+      } else {
+        if (hist.length >= FREE_HISTORY_CAP) {
+          showNotice(`Free tier includes up to ${FREE_HISTORY_CAP} saved invoices in local history.`, true);
+          return;
+        }
+        hist.unshift(entry);
+      }
+      writeJson(HISTORY_KEY, hist);
+      renderHistory();
+      showNotice(`Saved invoice ${invNo} to local history.`);
+    });
+  }
+  if (historyBody) {
+    historyBody.addEventListener("click", (e) => {
+      const hist = readJson(HISTORY_KEY, []);
+      if ("histStatus" in e.target.dataset) {
+        const idx = Number(e.target.dataset.histStatus);
+        if (hist[idx]) {
+          hist[idx].status = STATUS_NEXT[hist[idx].status] || "Draft";
+          writeJson(HISTORY_KEY, hist);
+          renderHistory();
+        }
+      } else if ("histLoad" in e.target.dataset) {
+        const idx = Number(e.target.dataset.histLoad);
+        const inv = hist[idx];
+        if (!inv) return;
+        if (f("invNo")) f("invNo").value = inv.invNo || "";
+        if (f("invDate")) f("invDate").value = inv.invDate || "";
+        if (f("dueDate")) f("dueDate").value = inv.dueDate || "";
+        if (f("billTo")) f("billTo").value = inv.billTo || "";
+        if (f("currency")) f("currency").value = inv.currency || "GBP";
+        if (f("discount")) f("discount").value = String(inv.discount || 0);
+        if (f("tax")) f("tax").value = String(inv.tax || 0);
+        if (f("cis")) f("cis").value = String(inv.cis || 0);
+        items = Array.isArray(inv.items) && inv.items.length ? JSON.parse(JSON.stringify(inv.items)) : [{ desc: "", qty: 1, rate: 0 }];
+        renderRows();
+        showNotice(`Loaded invoice ${inv.invNo}.`);
+      } else if ("histDel" in e.target.dataset) {
+        const idx = Number(e.target.dataset.histDel);
+        if (!hist[idx]) return;
+        hist.splice(idx, 1);
+        writeJson(HISTORY_KEY, hist);
+        renderHistory();
+      }
+    });
+  }
+  if (exportCsvBtn) {
+    exportCsvBtn.addEventListener("click", () => {
+      const hist = readJson(HISTORY_KEY, []);
+      if (!hist.length) { showNotice("Save at least one invoice before exporting CSV."); return; }
+      const csvEsc = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+      const lines = [["Invoice #", "Date", "Due Date", "Client", "Currency", "Total", "Status"].join(",")];
+      hist.forEach((inv) => {
+        lines.push([inv.invNo, inv.invDate, inv.dueDate, (inv.billTo || "").replace(/\r?\n/g, " "), inv.currency, Number(inv.total || 0).toFixed(2), inv.status || "Draft"].map(csvEsc).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "invoicemint-ledger.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showNotice(`Exported ${hist.length} invoice(s) to invoicemint-ledger.csv.`);
+    });
+  }
+
   renderRows();
+  renderClients();
+  renderHistory();
 }
 
 function initLateCalc(root) {

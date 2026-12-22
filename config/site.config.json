@@ -11,6 +11,13 @@
   "tier1PriceGbp": 45,
   "tier1LaunchPriceGbp": 29,
   "tier1CheckoutUrl": "https://payhip.com/b/RZF2b",
+  "proPassName": "InvoiceMint Pro Annual Pass",
+  "proPassPriceGbp": 79,
+  "proPassLaunchPriceGbp": 49,
+  "proPassCheckoutUrl": "https://payhip.com/b/RZF2b",
+  "cloudflareAnalyticsToken": "bf2995d740b3431baacc1a3bf690dbba",
+  "contactEmail": "",
+  "payhipAffiliateUrl": "https://payhip.com/auth/register/af6b29cac9a47df",
   "affiliates": [
     { "id": "wise", "name": "Wise Business", "badge": "Best for USD/EUR clients", "priceNote": "No monthly subscription", "bestFor": "Freelancers & agencies getting paid internationally without hidden bank FX fees.", "highlights": ["Local USD, EUR & GBP bank details", "Mid-market FX rates", "Syncs with Xero & QuickBooks"], "url": "https://wise.com/gb/business/", "affiliateNote": "Swap with Partnerize URL (typical CPA £50+)" },
     { "id": "tide", "name": "Tide Business Account", "badge": "£0/mo UK business account", "priceNote": "£0/mo standard plan", "bestFor": "UK sole traders & trades separating invoice payments for MTD 2027.", "highlights": ["Fast mobile account opening", "Built-in invoice chasing", "Clean accounting feeds"], "url": "https://www.tide.co/", "affiliateNote": "Swap with Tide Partner URL (typical CPA £50–£75)" },
