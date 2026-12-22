@@ -1,0 +1,21 @@
+{
+  "brand": "InvoiceMint",
+  "tagline": "Free Instant Print-to-PDF Invoice Generator — VAT, Sales Tax, UK CIS & Late Payment Calculator",
+  "siteUrl": "https://invoicemint.pages.dev",
+  "basePath": "",
+  "lastUpdated": "2026-12-22",
+  "gscVerification": "Rkcu8-ftXbz6ZFnPO-fk5aO3X4vjRaRTdZWjolnuIgQ",
+  "indexNowKey": "b5e8a1c26f9443d0e7a5b2c3d6f8e045",
+  "payhipStoreUrl": "https://payhip.com/QuarterKitUK",
+  "tier1Name": "InvoiceMint Freelancer Cashflow, Quotes & Contract Pack",
+  "tier1PriceGbp": 45,
+  "tier1LaunchPriceGbp": 29,
+  "tier1CheckoutUrl": "https://payhip.com/QuarterKitUK",
+  "affiliates": [
+    { "id": "wise", "name": "Wise Business", "badge": "Best for USD/EUR clients", "priceNote": "No monthly subscription", "bestFor": "Freelancers & agencies getting paid internationally without hidden bank FX fees.", "highlights": ["Local USD, EUR & GBP bank details", "Mid-market FX rates", "Syncs with Xero & QuickBooks"], "url": "https://wise.com/gb/business/", "affiliateNote": "Swap with Partnerize URL (typical CPA £50+)" },
+    { "id": "tide", "name": "Tide Business Account", "badge": "£0/mo UK business account", "priceNote": "£0/mo standard plan", "bestFor": "UK sole traders & trades separating invoice payments for MTD 2027.", "highlights": ["Fast mobile account opening", "Built-in invoice chasing", "Clean accounting feeds"], "url": "https://www.tide.co/", "affiliateNote": "Swap with Tide Partner URL (typical CPA £50–£75)" },
+    { "id": "mettle", "name": "Mettle by NatWest", "badge": "£0/mo + FreeAgent free", "priceNote": "£0 monthly fee (eligibility applies)", "bestFor": "UK contractors & trades wanting free business banking plus free FreeAgent software.", "highlights": ["NatWest-backed, FSCS protected", "Tax pots for VAT & Self Assessment", "Unlocks FreeAgent at £0/mo"], "url": "https://www.mettle.co.uk/", "affiliateNote": "Swap with Awin URL (typical CPA £40–£60)" },
+    { "id": "xero", "name": "Xero", "badge": "Auto-reconcile invoices", "priceNote": "From ~£16/mo", "bestFor": "Growing businesses ready to move from manual PDF invoices to automated bank reconciliation.", "highlights": ["Automatic invoice payment reminders", "HMRC MTD-ready filing", "Direct Stripe/GoCardless pay-now links"], "url": "https://www.xero.com/uk/pricing-plans/", "affiliateNote": "Swap with PartnerStack URL (typical CPA £40–£80)" },
+    { "id": "freshbooks", "name": "FreshBooks", "badge": "Best client invoicing UX", "priceNote": "Intro promos available", "bestFor": "Agencies & consultants billing hourly retainers and automated recurring invoices.", "highlights": ["One-click quote-to-invoice", "Built-in time tracking", "Client portal & online card payments"], "url": "https://www.freshbooks.com/pricing", "affiliateNote": "Swap with Impact/ShareASale ($55–$200 CPA)" }
+  ]
+}
