@@ -16,7 +16,7 @@
   "proPassLaunchPriceGbp": 49,
   "proPassCheckoutUrl": "https://payhip.com/b/RZF2b",
   "cloudflareAnalyticsToken": "bf2995d740b3431baacc1a3bf690dbba",
-  "contactEmail": "",
+  "contactEmail": "damiensebc@gmail.com",
   "payhipAffiliateUrl": "https://payhip.com/auth/register/af6b29cac9a47df",
   "affiliates": [
     { "id": "wise", "name": "Wise Business", "badge": "Best for USD/EUR clients", "priceNote": "No monthly subscription", "bestFor": "Freelancers & agencies getting paid internationally without hidden bank FX fees.", "highlights": ["Local USD, EUR & GBP bank details", "Mid-market FX rates", "Syncs with Xero & QuickBooks"], "url": "https://wise.com/gb/business/", "affiliateNote": "Swap with Partnerize URL (typical CPA £50+)" },

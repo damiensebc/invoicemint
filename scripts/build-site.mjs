@@ -131,6 +131,13 @@ const invoiceWidget = ({ cur = "GBP", tax = 0, cis = 0, items = [{ desc: "Profes
         <tbody data-history-rows></tbody>
       </table>
     </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:0.82rem;">
+      <strong style="color:var(--navy);">Pro Pass Key:</strong>
+      <input type="text" data-pro-key-input placeholder="IMNT-PRO-XXXX-CCCC" aria-label="InvoiceMint Pro Pass license key" style="width:200px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;font-family:monospace;font-size:0.8rem;">
+      <button type="button" class="btn btn-secondary btn-sm" data-pro-activate>Unlock Pro</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-pro-deactivate style="display:none;">Remove Key</button>
+      <span data-pro-status style="color:var(--ink-soft);">Free tier (3 clients / 5 invoices)</span>
+    </div>
   </div>
 </div>`;
 
@@ -213,6 +220,7 @@ reg("/toolkit/", layout({
       <div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">Micro-SaaS Annual Pass</div>
       <h2 style="margin-top:0;">${esc(config.proPassName)}</h2>
       <ul><li>Unlimited local client directory &amp; invoice history unlock pack</li><li>Annual UK VAT, CIS &amp; Statutory Late-Payment rate updates</li><li>Multi-currency CSV ledger &amp; quarterly accountant summary pack</li><li>Includes the full Freelancer Cashflow &amp; Contract Pack</li></ul>
+      <p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 12px;">Enter your <code>IMNT-PRO-XXXX-CCCC</code> key directly in the generator under <strong>Pro Pass Key</strong> to unlock unlimited local clients &amp; invoice history.</p>
       <a class="btn btn-primary" style="margin-top:auto;" href="${esc(config.proPassCheckoutUrl)}" target="_blank" rel="noopener">Get Pro Annual Pass — £${config.proPassLaunchPriceGbp}/yr (RRP £${config.proPassPriceGbp})</a>
     </div>
   </div></div></section>`,

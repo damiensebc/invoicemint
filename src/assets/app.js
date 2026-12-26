@@ -4,6 +4,65 @@ const symMap = { GBP: "£", USD: "$", EUR: "€" };
 const fmt = (n, cur) => new Intl.NumberFormat(cur === "USD" ? "en-US" : "en-GB", { style: "currency", currency: cur || "GBP", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0);
 const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
+const PRO_KEY_STORAGE = "invoicemint_pro_key";
+const LICENSE_VERIFY_URL = "https://regcalc-compliance-api.damiensebc.workers.dev/v1/license/verify";
+const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function computeImntChecksum(token) {
+  const payload = `IMNT|PRO|${token}|INVMINT27`;
+  let hash = 2166136261;
+  for (let i = 0; i < payload.length; i++) {
+    hash ^= payload.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  let out = "";
+  let h = hash;
+  for (let j = 0; j < 4; j++) {
+    out += KEY_ALPHABET.charAt(h % KEY_ALPHABET.length);
+    h = Math.floor(h / KEY_ALPHABET.length) ^ ((hash >>> (j * 4)) & 0xff);
+  }
+  return out;
+}
+
+function validateProKeyOffline(rawKey) {
+  const cleaned = String(rawKey || "").trim().toUpperCase();
+  const match = /^IMNT-PRO-([A-Z2-9]{4})-([A-Z2-9]{4})$/.exec(cleaned);
+  if (!match) {
+    return { valid: false, key: cleaned, error: "Key must match IMNT-PRO-XXXX-CCCC." };
+  }
+  const expected = computeImntChecksum(match[1]);
+  if (match[2] !== expected) {
+    return { valid: false, key: cleaned, error: "License key checksum mismatch. Check for typos." };
+  }
+  return { valid: true, key: cleaned, tier: "pro", source: "offline" };
+}
+
+async function verifyProKey(rawKey) {
+  const offline = validateProKeyOffline(rawKey);
+  if (!offline.valid) return offline;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const resp = await fetch(LICENSE_VERIFY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ licenseKey: offline.key, product: "invoicemint" }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && data.valid === false) {
+        return { valid: false, key: offline.key, error: data.error || "License key rejected.", source: "remote" };
+      }
+      if (data && data.valid === true) {
+        return { valid: true, key: offline.key, tier: data.tier || "pro", source: data.source || "remote" };
+      }
+    }
+  } catch {}
+  return offline;
+}
+
 function initInvoiceApp(root) {
   const f = (k) => root.querySelector(`[data-field="${k}"]`);
   const set = (k, v) => { const el = root.querySelector(`[data-out="${k}"]`); if (el) el.textContent = v; };
@@ -34,6 +93,34 @@ function initInvoiceApp(root) {
   const historyBody = root.querySelector("[data-history-rows]");
   const historyCountEl = root.querySelector("[data-history-count]");
   const upgradeNotice = root.querySelector("[data-upgrade-notice]");
+  const proKeyInput = root.querySelector("[data-pro-key-input]");
+  const proActivateBtn = root.querySelector("[data-pro-activate]");
+  const proDeactivateBtn = root.querySelector("[data-pro-deactivate]");
+  const proStatusEl = root.querySelector("[data-pro-status]");
+
+  const getStoredProKey = () => {
+    try { return localStorage.getItem(PRO_KEY_STORAGE) || ""; } catch { return ""; }
+  };
+  const isPro = () => validateProKeyOffline(getStoredProKey()).valid;
+
+  const renderProState = () => {
+    const key = getStoredProKey();
+    const active = validateProKeyOffline(key).valid;
+    if (proStatusEl) {
+      proStatusEl.textContent = active ? `Pro Active (${key.slice(0, 13)}••••)` : "Free tier (3 clients / 5 invoices)";
+      proStatusEl.style.color = active ? "#065f46" : "var(--ink-soft)";
+      proStatusEl.style.fontWeight = active ? "700" : "400";
+    }
+    if (proKeyInput) {
+      proKeyInput.style.display = active ? "none" : "";
+    }
+    if (proActivateBtn) {
+      proActivateBtn.style.display = active ? "none" : "";
+    }
+    if (proDeactivateBtn) {
+      proDeactivateBtn.style.display = active ? "" : "none";
+    }
+  };
 
   const showNotice = (msg, isUpgrade = false) => {
     if (!upgradeNotice) return;
@@ -49,7 +136,10 @@ function initInvoiceApp(root) {
   const renderClients = () => {
     if (!clientSelect) return;
     const clients = readJson(CLIENTS_KEY, []);
-    clientSelect.innerHTML = `<option value="">-- Load saved client (${clients.length}/${FREE_CLIENT_CAP} free) --</option>` +
+    const label = isPro()
+      ? `-- Load saved client (${clients.length} saved • Pro Unlimited) --`
+      : `-- Load saved client (${clients.length}/${FREE_CLIENT_CAP} free) --`;
+    clientSelect.innerHTML = `<option value="">${label}</option>` +
       clients.map((c, i) => `<option value="${i}">${esc(c.label)}</option>`).join("");
   };
 
@@ -57,7 +147,11 @@ function initInvoiceApp(root) {
   const renderHistory = () => {
     if (!historyBody) return;
     const hist = readJson(HISTORY_KEY, []);
-    if (historyCountEl) historyCountEl.textContent = `${hist.length}/${FREE_HISTORY_CAP} free local invoices saved`;
+    if (historyCountEl) {
+      historyCountEl.textContent = isPro()
+        ? `${hist.length} saved invoices (Pro Pass Unlimited)`
+        : `${hist.length}/${FREE_HISTORY_CAP} free local invoices saved`;
+    }
     if (!hist.length) {
       historyBody.innerHTML = `<tr><td colspan="6" style="color:var(--ink-soft);font-size:0.86rem;padding:10px 6px;">No invoices saved yet. Click &ldquo;Save to History&rdquo; above to track Draft / Sent / Paid status &amp; export CSV.</td></tr>`;
       return;
@@ -165,14 +259,18 @@ function initInvoiceApp(root) {
         showNotice(`Updated saved client "${label}".`);
         return;
       }
-      if (clients.length >= FREE_CLIENT_CAP) {
+      if (!isPro() && clients.length >= FREE_CLIENT_CAP) {
         showNotice(`Free tier includes up to ${FREE_CLIENT_CAP} saved clients.`, true);
         return;
       }
       clients.push({ label, billTo });
       writeJson(CLIENTS_KEY, clients);
       renderClients();
-      showNotice(`Saved client "${label}" locally (${clients.length}/${FREE_CLIENT_CAP} free).`);
+      showNotice(
+        isPro()
+          ? `Saved client "${label}" locally (Pro Unlimited).`
+          : `Saved client "${label}" locally (${clients.length}/${FREE_CLIENT_CAP} free).`
+      );
     });
   }
   if (delClientBtn) {
@@ -209,7 +307,7 @@ function initInvoiceApp(root) {
         entry.status = hist[existingIdx].status || "Draft";
         hist[existingIdx] = entry;
       } else {
-        if (hist.length >= FREE_HISTORY_CAP) {
+        if (!isPro() && hist.length >= FREE_HISTORY_CAP) {
           showNotice(`Free tier includes up to ${FREE_HISTORY_CAP} saved invoices in local history.`, true);
           return;
         }
@@ -276,7 +374,43 @@ function initInvoiceApp(root) {
     });
   }
 
+  if (proActivateBtn) {
+    proActivateBtn.addEventListener("click", async () => {
+      const raw = (proKeyInput?.value || "").trim();
+      if (!raw) {
+        showNotice("Enter your IMNT-PRO-XXXX-CCCC license key first.");
+        return;
+      }
+      proActivateBtn.disabled = true;
+      try {
+        const res = await verifyProKey(raw);
+        if (!res.valid) {
+          showNotice(res.error || "Invalid license key.", false);
+          return;
+        }
+        try { localStorage.setItem(PRO_KEY_STORAGE, res.key); } catch {}
+        if (proKeyInput) proKeyInput.value = "";
+        renderProState();
+        renderClients();
+        renderHistory();
+        showNotice(`InvoiceMint Pro Pass activated (${res.source})! Unlimited local clients & invoice history unlocked.`);
+      } finally {
+        proActivateBtn.disabled = false;
+      }
+    });
+  }
+  if (proDeactivateBtn) {
+    proDeactivateBtn.addEventListener("click", () => {
+      try { localStorage.removeItem(PRO_KEY_STORAGE); } catch {}
+      renderProState();
+      renderClients();
+      renderHistory();
+      showNotice("Pro license key removed. Switched back to Free tier limits.");
+    });
+  }
+
   renderRows();
+  renderProState();
   renderClients();
   renderHistory();
 }
