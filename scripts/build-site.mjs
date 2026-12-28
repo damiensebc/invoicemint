@@ -43,6 +43,17 @@ const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) =>
   sitemap.push({ loc: `${siteUrl}${norm}`, lastmod: config.lastUpdated, changefreq, priority });
 };
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+const amazonUrl = (item) => {
+  const tag = (config.amazonAssociateTag || "").trim();
+  if (!tag) return item.url;
+  const sep = item.url.includes("?") ? "&" : "?";
+  return `${item.url}${sep}tag=${encodeURIComponent(tag)}`;
+};
+const renderAmazonProducts = () => {
+  const items = Array.isArray(config.amazonProducts) ? config.amazonProducts : [];
+  if (items.length === 0) return "";
+  return `<div style="margin-top:30px;"><h2 style="margin:0 0 8px;">Invoicing &amp; Home Office Essentials (Amazon UK)</h2><p style="font-size:0.9rem;color:var(--ink-soft);margin:0 0 16px;">Reliable printers, receipt scanners, and carbonless backup invoice pads for UK freelancers and trades. As an Amazon Associate I earn from qualifying purchases.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${items.map((p) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(p.badge)}</div><h3 style="margin:0 0 6px;">${esc(p.title)}</h3><p style="font-size:0.9rem;margin:0 0 10px;">${esc(p.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;margin:0 0 14px;">${(p.highlights || []).map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(amazonUrl(p))}" target="_blank" rel="noopener noreferrer sponsored">${esc(p.ctaLabel || "Browse on Amazon UK")} &rarr;</a></div>`).join("")}</div></div>`;
+};
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Try ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
@@ -161,7 +172,7 @@ reg("/", layout({
       ${templates.map((t) => `<a class="card" data-dir-card data-search="${esc(t.name + " " + t.group)}" href="/templates/${t.slug}/" style="padding:14px;display:block;"><div class="mtd-pill" style="margin-bottom:6px;">${esc(t.group)}</div><div style="font-weight:700;color:var(--navy);">${esc(t.name)} Invoice</div><div style="font-size:0.8rem;color:var(--ink-soft);">${t.cur}${t.cis ? ` &bull; CIS ${t.cis}%` : t.tax ? ` &bull; VAT ${t.tax}%` : ""}</div></a>`).join("\n      ")}
     </div>
   </div></section>
-  <section class="section aff-section" style="background:var(--surface-alt);"><div class="container"><h2>Get Paid Faster With Free Business Banking &amp; Accounting</h2>${affGrid()}</div></section>`,
+  <section class="section aff-section" style="background:var(--surface-alt);"><div class="container"><h2>Get Paid Faster With Free Business Banking &amp; Accounting</h2>${affGrid()}${renderAmazonProducts()}</div></section>`,
 }), { priority: "1.0", changefreq: "weekly" });
 
 for (const t of templates) {
@@ -223,7 +234,7 @@ reg("/toolkit/", layout({
       <p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 12px;">Enter your <code>IMNT-PRO-XXXX-CCCC</code> key directly in the generator under <strong>Pro Pass Key</strong> to unlock unlimited local clients &amp; invoice history.</p>
       <a class="btn btn-primary" style="margin-top:auto;" href="${esc(config.proPassCheckoutUrl)}" target="_blank" rel="noopener">Get Pro Annual Pass — £${config.proPassLaunchPriceGbp}/yr (RRP £${config.proPassPriceGbp})</a>
     </div>
-  </div></div></section>`,
+  </div>${renderAmazonProducts()}</div></section>`,
 }), { priority: "0.95" });
 
 reg("/partners/", layout({

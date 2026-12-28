@@ -18,6 +18,48 @@
   "cloudflareAnalyticsToken": "bf2995d740b3431baacc1a3bf690dbba",
   "contactEmail": "damiensebc@gmail.com",
   "payhipAffiliateUrl": "https://payhip.com/auth/register/af6b29cac9a47df",
+  "amazonAssociateTag": "quarterkituk-21",
+  "amazonProducts": [
+    {
+      "id": "mono-laser-printer",
+      "title": "Compact Mono Laser Printers",
+      "badge": "Office Essentials",
+      "bestFor": "Print crisp paper invoices, VAT records, and client contracts in seconds at a fraction of inkjet cost per page.",
+      "highlights": [
+        "Smudge-free black-and-white text output",
+        "High-yield toner lowers cost per invoice",
+        "Compact Wi-Fi footprint for home offices"
+      ],
+      "url": "https://www.amazon.co.uk/s?k=compact+mono+laser+printer+home+office+uk",
+      "ctaLabel": "Browse printers on Amazon UK"
+    },
+    {
+      "id": "receipt-doc-scanner",
+      "title": "Portable Receipt & Document Scanners",
+      "badge": "Paperless Cashflow",
+      "bestFor": "Digitise supplier bills, paper receipts, and signed quotes straight into folders alongside your InvoiceMint CSV ledger.",
+      "highlights": [
+        "Fast single-sheet & duplex feed models",
+        "USB-powered portability for on-site work",
+        "Exports clean PDFs for accountant handover"
+      ],
+      "url": "https://www.amazon.co.uk/s?k=portable+receipt+document+scanner+uk",
+      "ctaLabel": "Browse scanners on Amazon UK"
+    },
+    {
+      "id": "duplicate-vat-invoice-book",
+      "title": "Duplicate VAT & Receipt Books",
+      "badge": "On-Site Backup",
+      "bestFor": "Keep carbonless numbered invoice pads in your van or shop counter whenever clients want a signed paper receipt on the spot.",
+      "highlights": [
+        "NCR duplicate/triplicate numbered sheets",
+        "Dedicated VAT & CIS summary fields available",
+        "Instant no-battery backup to PDF invoicing"
+      ],
+      "url": "https://www.amazon.co.uk/s?k=vat+duplicate+invoice+book+uk",
+      "ctaLabel": "Browse invoice books on Amazon UK"
+    }
+  ],
   "affiliates": [
     { "id": "xendoo-invoicemint", "name": "Xendoo Online Accounting", "badge": "Done-for-you bookkeeping", "priceNote": "Fixed monthly bookkeeping & tax plans", "bestFor": "US freelancers, agencies, and LLCs ready to hand off monthly invoicing reconciliation, bookkeeping, and taxes.", "highlights": ["Dedicated bookkeeping & tax team", "Fast monthly financial statements", "Catch-up bookkeeping available"], "url": "https://xendoo.pxf.io/jRkxgZ", "affiliateNote": "LIVE Impact tracking link ($500 CPA per onboarded customer)" },
     { "id": "shopify-invoicemint", "name": "Shopify", "badge": "Sell products & digital goods", "priceNote": "Intro trials available", "bestFor": "Freelancers and small brands adding automated online checkout, receipts, and tax calculation.", "highlights": ["Instant invoices & order receipts", "Global payment methods built in", "Scales cleanly with sales volume"], "url": "https://shopify.pxf.io/oN1mKn", "affiliateNote": "LIVE Impact tracking link ($25–$150 CPA)" },
