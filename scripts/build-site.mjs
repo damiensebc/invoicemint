@@ -57,6 +57,7 @@ const renderAmazonProducts = () => {
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Try ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
+const skimlinksScript = config.skimlinksPublisherId ? `\n<script defer src="https://s.skimresources.com/js/${esc(config.skimlinksPublisherId)}.skimlinks.js"></script>` : "";
 const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -75,8 +76,8 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
   <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free, zero-signup print-to-PDF invoice generator with localStorage auto-save, VAT, Sales Tax &amp; UK CIS deduction support.</p></div>
   <div><h4>Tools &amp; Hubs</h4><ul><li><a href="/">Instant Invoice Generator</a></li><li><a href="/cis-invoice-generator/">UK CIS Subcontractor Invoice</a></li><li><a href="/late-payment-calculator/">UK Late Payment Interest Calc</a></li><li><a href="/toolkit/">Cashflow Pack &amp; Pro Pass</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Popular Templates</h4><ul>${templates.slice(0, 6).map((t) => `<li><a href="/templates/${t.slug}/">${esc(t.name)} Invoice</a></li>`).join("")}</ul></div>
-</div><div class="footer-legal"><p style="margin:0;">Your invoice data stays 100% in your browser — never uploaded to any server. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
-<script type="module" src="/assets/app.js"></script></body></html>`;
+</div><div style="border-top:1px solid rgba(255,255,255,0.12);margin-top:20px;padding-top:14px;font-size:0.84rem;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;"><strong style="color:#e2e8f0;">Related free tools:</strong><a href="https://quarterkituk.co.uk/" target="_blank" rel="noopener">QuarterKit UK</a><a href="https://payshift-uk.pages.dev/" target="_blank" rel="noopener">PayShift UK</a><a href="https://damiensebc.github.io/landlordready-uk/" target="_blank" rel="noopener">LandlordReady UK</a><a href="https://scorpshift-us.pages.dev/" target="_blank" rel="noopener">SCorpShift US</a><a href="https://damiensebc.github.io/stackaudit-hq/" target="_blank" rel="noopener">StackAudit HQ</a></div><div class="footer-legal"><p style="margin:0;">Your invoice data stays 100% in your browser — never uploaded to any server. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+<script type="module" src="/assets/app.js"></script>${skimlinksScript}</body></html>`;
 
 const today = new Date().toISOString().slice(0, 10);
 const due = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
@@ -172,6 +173,17 @@ reg("/", layout({
       ${templates.map((t) => `<a class="card" data-dir-card data-search="${esc(t.name + " " + t.group)}" href="/templates/${t.slug}/" style="padding:14px;display:block;"><div class="mtd-pill" style="margin-bottom:6px;">${esc(t.group)}</div><div style="font-weight:700;color:var(--navy);">${esc(t.name)} Invoice</div><div style="font-size:0.8rem;color:var(--ink-soft);">${t.cur}${t.cis ? ` &bull; CIS ${t.cis}%` : t.tax ? ` &bull; VAT ${t.tax}%` : ""}</div></a>`).join("\n      ")}
     </div>
   </div></section>
+  <section class="section no-print" style="padding-top:0;"><div class="container"><div class="card" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;">
+    <h2 style="color:#fff;margin-top:0;">Free Freelancer Cashflow &amp; Late-Payment Chasing Templates</h2>
+    <p style="color:#cbd5e1;margin:0 0 14px;">Receive polite-to-statutory invoice chasing templates and VAT/CIS reminders — zero spam.</p>
+    <form data-lead-form data-action="${esc(config.leadFormAction || "")}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <input type="email" name="email" required placeholder="you@business.co.uk" aria-label="Email address" style="flex:1;min-width:220px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid #475569;">
+      <input type="hidden" name="segment" value="Freelancer / Sole Trader">
+      <input type="hidden" name="goal" value="Free Freelancer Cashflow & Late-Payment Chasing Templates">
+      <button type="submit" class="btn btn-primary">Send Free Templates</button>
+    </form>
+    <div data-lead-out aria-live="polite" style="display:none;margin-top:10px;font-size:0.9rem;"></div>
+  </div></div></section>
   <section class="section aff-section" style="background:var(--surface-alt);"><div class="container"><h2>Get Paid Faster With Free Business Banking &amp; Accounting</h2>${affGrid()}${renderAmazonProducts()}</div></section>`,
 }), { priority: "1.0", changefreq: "weekly" });
 

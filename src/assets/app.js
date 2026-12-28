@@ -444,7 +444,47 @@ function initCopy() {
   document.querySelectorAll("[data-copy-target]").forEach((btn) => { btn.addEventListener("click", async () => { const t = document.getElementById(btn.dataset.copyTarget); if (!t) return; try { await navigator.clipboard.writeText(t.textContent || ""); } catch {} const o = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = o; }, 1400); }); });
 }
 
+function initLeadForms() {
+  document.querySelectorAll("[data-lead-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = (form.querySelector('[name="email"]')?.value || "").trim();
+      const segment = form.querySelector('[name="segment"]')?.value || "";
+      const goal = form.querySelector('[name="goal"]')?.value || "Free Templates";
+      const out = form.querySelector("[data-lead-out]");
+      const btn = form.querySelector('button[type="submit"]');
+      if (!email || !email.includes("@")) {
+        if (out) { out.style.display = "block"; out.innerHTML = `<span style="color:#fca5a5;">Please enter a valid email address.</span>`; }
+        return;
+      }
+      const action = (form.dataset.action || "").trim();
+      const payload = { email, segment, goal, source: window.location.href };
+      if (btn) btn.disabled = true;
+      try {
+        if (action) {
+          const resp = await fetch(action, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        }
+        if (out) {
+          out.style.display = "block";
+          out.innerHTML = `<span style="color:#86efac;"><strong>Thanks!</strong> We registered <strong>${esc(email)}</strong> for ${esc(goal)}.</span>`;
+        }
+        form.reset();
+      } catch {
+        if (out) { out.style.display = "block"; out.innerHTML = `<span style="color:#fca5a5;">Could not submit right now. Please try again shortly.</span>`; }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
+}
+
 document.querySelectorAll("[data-invoice-app]").forEach(initInvoiceApp);
 document.querySelectorAll("[data-late-calc]").forEach(initLateCalc);
 initFilter();
 initCopy();
+initLeadForms();

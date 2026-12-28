@@ -16,6 +16,8 @@
   "proPassLaunchPriceGbp": 49,
   "proPassCheckoutUrl": "https://payhip.com/b/KIUQy",
   "cloudflareAnalyticsToken": "bf2995d740b3431baacc1a3bf690dbba",
+  "leadFormAction": "https://regcalc-compliance-api.damiensebc.workers.dev/v1/leads",
+  "skimlinksPublisherId": "315531X1804425",
   "contactEmail": "damiensebc@gmail.com",
   "payhipAffiliateUrl": "https://payhip.com/auth/register/af6b29cac9a47df",
   "amazonAssociateTag": "quarterkituk-21",
