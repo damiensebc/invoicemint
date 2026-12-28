@@ -16,6 +16,32 @@ const copyFile = (s, d) => { const f = path.join(DIST, d); ensureDir(path.dirnam
 if (fs.existsSync(DIST)) fs.rmSync(DIST, { recursive: true, force: true });
 ensureDir(DIST);
 copyFile("src/assets/styles.css", "assets/styles.css");
+copyFile("src/assets/og-product.png", "assets/og-product.png");
+
+const buildDigitalOffer = ({ name, price, url, sku, currency = "GBP", country = "GB" }) => ({
+  "@type": "Offer",
+  name,
+  sku,
+  price: String(price),
+  priceCurrency: currency,
+  availability: "https://schema.org/InStock",
+  url,
+  shippingDetails: {
+    "@type": "OfferShippingDetails",
+    shippingRate: { "@type": "MonetaryAmount", value: "0", currency },
+    shippingDestination: { "@type": "DefinedRegion", addressCountry: country },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+      transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+    },
+  },
+  hasMerchantReturnPolicy: {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: country,
+    returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+  },
+});
 copyFile("src/assets/app.js", "assets/app.js");
 copyFile("src/lib/invoiceEngine.mjs", "assets/invoiceEngine.mjs");
 
@@ -230,7 +256,22 @@ reg("/toolkit/", layout({
   title: `${config.tier1Name} & Pro Pass | ${config.brand}`,
   description: "Download our Invoice & Cashflow Tracker (.xlsx), Freelancer Service Agreement template, 5 Late-Payment Email Scripts, or upgrade to the InvoiceMint Pro Annual Pass.",
   canonicalPath: "/toolkit/",
-  ldBlocks: [{ "@context": "https://schema.org", "@type": "Product", name: config.tier1Name, offers: { "@type": "Offer", price: String(config.tier1LaunchPriceGbp), priceCurrency: "GBP" } }],
+  ldBlocks: [{
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: config.tier1Name,
+    description: "Downloadable Invoice & Cashflow Tracker (.xlsx), Freelancer Service Agreement template & 5 Late-Payment Email Scripts.",
+    image: [`${siteUrl}/assets/og-product.png`],
+    sku: "INVMINT-FREELANCE-PACK",
+    brand: { "@type": "Brand", name: config.brand },
+    offers: buildDigitalOffer({
+      name: config.tier1Name,
+      price: config.tier1LaunchPriceGbp,
+      url: config.tier1CheckoutUrl || config.payhipStoreUrl,
+      sku: "INVMINT-FREELANCE-PACK",
+      country: "GB",
+    }),
+  }],
   body: `<section class="hero hero-compact"><div class="container"><h1>${esc(config.brand)} Toolkits &amp; Pro Pass</h1><p class="lead">Stop chasing late payers manually — choose the one-off Cashflow Pack or go recurring with the Pro Annual Pass.</p></div></section>
   <section class="section"><div class="container"><div class="two-col" style="gap:20px;">
     <div class="card" style="display:flex;flex-direction:column;">
