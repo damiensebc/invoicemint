@@ -281,11 +281,11 @@ reg("/toolkit/", layout({
       <a class="btn btn-primary" style="margin-top:auto;" href="${esc(config.tier1CheckoutUrl)}" target="_blank" rel="noopener">Download Pack — £${config.tier1LaunchPriceGbp} (RRP £${config.tier1PriceGbp})</a>
     </div>
     <div class="card" id="pro-pass" style="display:flex;flex-direction:column;border-color:var(--navy);">
-      <div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">Micro-SaaS Annual Pass</div>
+      <div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">B2B 12-Month Pass &bull; No Auto-Renew</div>
       <h2 style="margin-top:0;">${esc(config.proPassName)}</h2>
       <ul><li>Unlimited local client directory &amp; invoice history unlock pack</li><li>Annual UK VAT, CIS &amp; Statutory Late-Payment rate updates</li><li>Multi-currency CSV ledger &amp; quarterly accountant summary pack</li><li>Includes the full Freelancer Cashflow &amp; Contract Pack</li></ul>
-      <p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 12px;">Enter your <code>IMNT-PRO-XXXX-CCCC</code> key directly in the generator under <strong>Pro Pass Key</strong> to unlock unlimited local clients &amp; invoice history.</p>
-      <a class="btn btn-primary" style="margin-top:auto;" href="${esc(config.proPassCheckoutUrl)}" target="_blank" rel="noopener">Get Pro Annual Pass — £${config.proPassLaunchPriceGbp}/yr (RRP £${config.proPassPriceGbp})</a>
+      <p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 12px;">Business-use (B2B), non-auto-renewing 12-month pass (outside the UK DMCCA 1 Jan 2027 consumer auto-renewal regime). Enter your <code>IMNT-PRO-XXXX-CCCC</code> key directly in the generator under <strong>Pro Pass Key</strong> to unlock unlimited local clients &amp; invoice history.</p>
+      <a class="btn btn-primary" style="margin-top:auto;" href="${esc(config.proPassCheckoutUrl)}" target="_blank" rel="noopener">Get 12-Month B2B Pass — £${config.proPassLaunchPriceGbp} (RRP £${config.proPassPriceGbp})</a>
     </div>
   </div>${renderAmazonProducts()}</div></section>`,
 }), { priority: "0.95" });
