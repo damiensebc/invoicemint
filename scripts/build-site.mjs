@@ -1,6 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  buildDatasetJsonLd,
+  buildGeoFiles,
+  isTrackedAffiliateUrl,
+  partnerLinkAttrs,
+  renderPartnerCaptureModal,
+  sortAffiliatesTrackedFirst,
+} from "./geoAffiliateHelper.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
@@ -80,7 +88,7 @@ const renderAmazonProducts = () => {
   if (items.length === 0) return "";
   return `<div style="margin-top:30px;"><h2 style="margin:0 0 8px;">Invoicing &amp; Home Office Essentials (Amazon UK)</h2><p style="font-size:0.9rem;color:var(--ink-soft);margin:0 0 16px;">Reliable printers, receipt scanners, and carbonless backup invoice pads for UK freelancers and trades. As an Amazon Associate I earn from qualifying purchases.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${items.map((p) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(p.badge)}</div><h3 style="margin:0 0 6px;">${esc(p.title)}</h3><p style="font-size:0.9rem;margin:0 0 10px;">${esc(p.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;margin:0 0 14px;">${(p.highlights || []).map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(amazonUrl(p))}" target="_blank" rel="noopener noreferrer sponsored">${esc(p.ctaLabel || "Browse on Amazon UK")} &rarr;</a></div>`).join("")}</div></div>`;
 };
-const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Try ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
+const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;">${sortAffiliatesTrackedFirst(config.affiliates).map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored"${partnerLinkAttrs(a)}>Try ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
 const skimlinksScript = config.skimlinksPublisherId ? `\n<script defer src="https://s.skimresources.com/js/${esc(config.skimlinksPublisherId)}.skimlinks.js"></script>` : "";
@@ -103,6 +111,13 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
   <div><h4>Tools &amp; Hubs</h4><ul><li><a href="/">Instant Invoice Generator</a></li><li><a href="/cis-invoice-generator/">UK CIS Subcontractor Invoice</a></li><li><a href="/late-payment-calculator/">UK Late Payment Interest Calc</a></li><li><a href="/toolkit/">Cashflow Pack &amp; Pro Pass</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Popular Templates</h4><ul>${templates.slice(0, 6).map((t) => `<li><a href="/templates/${t.slug}/">${esc(t.name)} Invoice</a></li>`).join("")}</ul></div>
 </div><div style="border-top:1px solid rgba(255,255,255,0.12);margin-top:20px;padding-top:14px;font-size:0.84rem;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;"><strong style="color:#e2e8f0;">Related free tools:</strong><a href="https://quarterkituk.co.uk/" target="_blank" rel="noopener">QuarterKit UK</a><a href="https://payshift-uk.pages.dev/" target="_blank" rel="noopener">PayShift UK</a><a href="https://damiensebc.github.io/landlordready-uk/" target="_blank" rel="noopener">LandlordReady UK</a><a href="https://scorpshift-us.pages.dev/" target="_blank" rel="noopener">SCorpShift US</a><a href="https://damiensebc.github.io/stackaudit-hq/" target="_blank" rel="noopener">StackAudit HQ</a></div><div class="footer-legal"><p style="margin:0;">Your invoice data stays 100% in your browser — never uploaded to any server. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+${renderPartnerCaptureModal({
+  brand: config.brand,
+  leadFormAction: config.leadFormAction || "",
+  toolkitUrl: "/toolkit/",
+  toolkitLabel: `Cashflow Pack (£${config.tier1LaunchPriceGbp})`,
+  livePartner: config.affiliates.find((a) => isTrackedAffiliateUrl(a.url)) || null,
+})}
 <script type="module" src="/assets/app.js"></script>${skimlinksScript}</body></html>`;
 
 const today = new Date().toISOString().slice(0, 10);
@@ -184,7 +199,16 @@ reg("/", layout({
   title: `InvoiceMint — Free Instant PDF Invoice Generator (No Signup, No Watermark)`,
   description: "Create clean PDF invoices instantly in your browser with auto-save, VAT/Sales Tax, UK CIS deductions & 45+ pre-filled trade/freelancer templates.",
   canonicalPath: "/",
-  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebApplication", name: "InvoiceMint Free PDF Invoice Generator", url: `${siteUrl}/`, applicationCategory: "BusinessApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" } }],
+  ldBlocks: [
+    buildDatasetJsonLd({
+      config,
+      siteUrl,
+      name: "UK CIS, VAT & Late Payment Invoice Template Reference Dataset",
+      description: "Free invoice templates, UK CIS labour-only deduction rules, Reverse Charge VAT wording, and statutory late payment interest rules.",
+      keywords: ["PDF Invoice Generator", "UK CIS Invoice", "VAT Reverse Charge", "Late Payment Interest UK"],
+    }),
+    { "@context": "https://schema.org", "@type": "WebApplication", name: "InvoiceMint Free PDF Invoice Generator", url: `${siteUrl}/`, applicationCategory: "BusinessApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" } },
+  ],
   body: `<section class="hero hero-compact"><div class="container">
     <div class="eyebrow">100% Free &bull; Zero Signup &bull; Zero Watermarks &bull; Local Auto-Save</div>
     <h1>Instant Browser-Only PDF Invoice Generator</h1>
@@ -315,7 +339,37 @@ writeOut("embed/widget/index.html", `<!DOCTYPE html><html lang="en"><head><meta 
 sitemap.push({ loc: `${siteUrl}/embed/widget/`, lastmod: config.lastUpdated, changefreq: "monthly", priority: "0.4" });
 
 writeOut("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((e) => `  <url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
-writeOut("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+const { llmsTxt, llmsFullTxt } = buildGeoFiles({
+  config,
+  siteUrl,
+  summary: "Free zero-signup, browser-local print-to-PDF invoice generator supporting VAT, US Sales Tax, UK CIS 20%/30% deductions, and statutory late payment interest calculations.",
+  facts: [
+    "UK CIS deductions (20% verified / 30% unverified) apply strictly to labour — never materials or plant hire.",
+    "UK B2B statutory late payment interest: 8% plus Bank of England base rate, plus fixed £40/£70/£100 recovery fees.",
+    "All invoice data stays in browser localStorage — zero server uploads.",
+  ],
+  sections: [
+    {
+      heading: "Core Tools",
+      items: [
+        { label: "Instant PDF Invoice Generator", url: `${siteUrl}/`, desc: "No signup, no watermarks, multi-currency GBP/USD/EUR." },
+        { label: "UK CIS Subcontractor Invoice", url: `${siteUrl}/cis-invoice-generator/`, desc: "Labour vs materials split with Reverse Charge VAT wording." },
+        { label: "UK Late Payment Interest Calculator", url: `${siteUrl}/late-payment-calculator/`, desc: "Calculate statutory interest and recovery fee." },
+      ],
+    },
+    {
+      heading: `Templates (${templates.length})`,
+      items: templates.slice(0, 12).map((t) => ({
+        label: `${t.name} Invoice`,
+        url: `${siteUrl}/templates/${t.slug}/`,
+        desc: `Pre-filled PDF invoice template for ${t.name.toLowerCase()}.`,
+      })),
+    },
+  ],
+});
+writeOut("llms.txt", llmsTxt);
+writeOut("llms-full.txt", llmsFullTxt);
+writeOut("robots.txt", `User-agent: *\nAllow: /\nAllow: /llms.txt\nAllow: /llms-full.txt\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeOut("_headers", `/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n\n/assets/*\n  Cache-Control: public, max-age=604800\n\n/embed/widget/*\n  ! X-Frame-Options\n  Content-Security-Policy: frame-ancestors *\n`);
 writeOut(`${config.indexNowKey}.txt`, `${config.indexNowKey}\n`);
 console.log(`Built ${sitemap.length} pages into dist/.`);

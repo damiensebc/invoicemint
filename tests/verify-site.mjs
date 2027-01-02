@@ -21,6 +21,6 @@ for (const f of files) {
 }
 const locs = (fs.readFileSync(path.join(DIST, "sitemap.xml"), "utf8").match(/<loc>/g) || []).length;
 if (locs !== files.length) errs.push(`sitemap (${locs}) != html (${files.length})`);
-for (const r of ["robots.txt", "_headers", "assets/styles.css", "assets/app.js", "assets/invoiceEngine.mjs"]) if (!fs.existsSync(path.join(DIST, r))) errs.push(`Missing ${r}`);
+for (const r of ["robots.txt", "llms.txt", "llms-full.txt", "_headers", "assets/styles.css", "assets/app.js", "assets/invoiceEngine.mjs"]) if (!fs.existsSync(path.join(DIST, r))) errs.push(`Missing ${r}`);
 if (errs.length) { console.error("FAIL:", errs.slice(0, 20)); process.exit(1); }
 console.log(`PASS: Verified ${files.length} HTML pages, sitemap, _headers, JSON-LD & links (0 errors).`);
